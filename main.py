@@ -15,7 +15,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "entry.png")
-EXPECTED_SHA256 = "33a68433fa425ec978bdc4bc6d91f7f31eb0521da6f4ef5f51dd4c698725b4c4"
+EXPECTED_SHA256 = "3d783e7eb4bc00db5d455ee318a741b9529287e51fecd91f6f0d39a7492ffd27"
 MAX_BYTES = 1_048_576
 MAX_DIM = 1024
 
