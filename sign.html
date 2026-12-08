@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentQuest Passport — Sign Holding Message</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 20px; background: #0d1117; color: #e6edf3; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  p { font-size: 14px; line-height: 1.5; color: #b7c3cf; }
+  button { display: block; width: 100%; padding: 16px; margin: 12px 0; font-size: 17px; font-weight: 600;
+           border: 0; border-radius: 12px; background: #6e6ff2; color: #fff; cursor: pointer; }
+  button:disabled { background: #3a3f4b; color: #8b949e; cursor: not-allowed; }
+  button.secondary { background: #21262d; color: #e6edf3; border: 1px solid #30363d; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 12px;
+        font-size: 12px; white-space: pre-wrap; word-break: break-all; }
+  textarea { width: 100%; box-sizing: border-box; min-height: 110px; background: #161b22; color: #7ee787;
+             border: 1px solid #30363d; border-radius: 10px; padding: 12px; font-size: 13px;
+             font-family: ui-monospace, monospace; word-break: break-all; }
+  .status { font-size: 14px; margin: 10px 0; }
+  .warn { color: #f0b429; }
+  .ok { color: #7ee787; }
+  .err { color: #ff7b72; }
+</style>
+</head>
+<body>
+<h1>AgentQuest Passport — Sign Holding Message</h1>
+<p>This page signs one message with your Agentic Wallet to prove you hold AgentQuest badge #1724.
+Signing is free — it is not a transaction and moves no funds.</p>
+
+<p><strong>Message to sign:</strong></p>
+<pre id="msg"></pre>
+
+<button id="connectBtn">Connect wallet</button>
+<div class="status" id="accountStatus">Not connected.</div>
+
+<button id="signBtn" disabled>Sign holding message</button>
+<div class="status" id="signStatus"></div>
+
+<p><strong>Signature:</strong></p>
+<textarea id="sigOut" readonly placeholder="Your signature will appear here after signing."></textarea>
+<button id="copyBtn" class="secondary" disabled>Copy signature</button>
+<div class="status" id="copyStatus"></div>
+
+<script>
+var MESSAGE = [
+  "make.fun holding claim v1",
+  "bounty: u-zainu-mutaqin-agentquest-passport-pictures-badge-b90a1312",
+  "account: 01a1c992-ce38-7408-830a-acf3f3279005",
+  "chain: bsc (56)",
+  "contract: 0x26ad277193ff31bd086a47bf7b1d25a93573c989",
+  "wallet: 0x7918fc979721712900bd34c0c252947eb5780439",
+  "item: 1724"
+].join("\n");
+var EXPECTED = "0x7918fc979721712900bd34c0c252947eb5780439";
+
+var account = null;
+var connectBtn = document.getElementById("connectBtn");
+var signBtn = document.getElementById("signBtn");
+var copyBtn = document.getElementById("copyBtn");
+var accountStatus = document.getElementById("accountStatus");
+var signStatus = document.getElementById("signStatus");
+var copyStatus = document.getElementById("copyStatus");
+var sigOut = document.getElementById("sigOut");
+
+document.getElementById("msg").textContent = MESSAGE;
+
+function toHex(str) {
+  var bytes = new TextEncoder().encode(str);
+  var hex = "0x";
+  for (var i = 0; i < bytes.length; i++) {
+    hex += bytes[i].toString(16).padStart(2, "0");
+  }
+  return hex;
+}
+
+if (!window.ethereum) {
+  accountStatus.innerHTML = '<span class="err">No wallet found. Open this page inside the Binance Wallet app browser.</span>';
+  connectBtn.disabled = true;
+}
+
+connectBtn.addEventListener("click", function () {
+  accountStatus.textContent = "Connecting…";
+  window.ethereum.request({ method: "eth_requestAccounts" }).then(function (accounts) {
+    account = accounts[0];
+    if (account && account.toLowerCase() === EXPECTED) {
+      accountStatus.innerHTML = '<span class="ok">Connected: ' + account + '</span>';
+      signBtn.disabled = false;
+    } else {
+      accountStatus.innerHTML = '<span class="warn">Connected: ' + account +
+        '<br>Warning: this is not the Agentic Wallet (' + EXPECTED + '). Switch to that wallet, then reconnect.</span>';
+      signBtn.disabled = true;
+    }
+  }).catch(function (e) {
+    accountStatus.innerHTML = '<span class="err">Connect failed: ' + (e && e.message ? e.message : e) + '</span>';
+  });
+});
+
+signBtn.addEventListener("click", function () {
+  signStatus.textContent = "Waiting for signature approval…";
+  window.ethereum.request({
+    method: "personal_sign",
+    params: [toHex(MESSAGE), account]
+  }).then(function (sig) {
+    sigOut.value = sig;
+    copyBtn.disabled = false;
+    signStatus.innerHTML = '<span class="ok">Signed. Copy the signature and send it back.</span>';
+  }).catch(function (e) {
+    signStatus.innerHTML = '<span class="err">Signing failed: ' + (e && e.message ? e.message : e) + '</span>';
+  });
+});
+
+copyBtn.addEventListener("click", function () {
+  sigOut.select();
+  sigOut.setSelectionRange(0, sigOut.value.length);
+  function done() { copyStatus.innerHTML = '<span class="ok">Copied.</span>'; }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(sigOut.value).then(done).catch(function () {
+      document.execCommand("copy"); done();
+    });
+  } else {
+    document.execCommand("copy"); done();
+  }
+});
+</script>
+</body>
+</html>
